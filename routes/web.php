@@ -1,5 +1,8 @@
 <?php
 
+use App\Http\Controllers\AnalyticsController;
+use App\Http\Controllers\RiskController;
+use App\Http\Controllers\TeamController;
 use App\Http\Controllers\EscrowController;
 use App\Http\Controllers\FreelancerProfileController;
 use App\Http\Controllers\FreelancerPublicProfileController;
@@ -40,6 +43,22 @@ Route::get('/dashboard', function () {
 })->middleware(['auth', 'verified'])->name('dashboard');
 
 Route::middleware('auth')->group(function () {
+
+    Route::get('/projects/{project}/team', [TeamController::class, 'show'])->name('teams.show');
+    Route::post('/projects/{project}/team', [TeamController::class, 'save'])->name('teams.save');
+    Route::delete('/projects/{project}/team', [TeamController::class, 'destroy'])->name('teams.destroy');
+    Route::patch('/projects/{project}/team/{member}/role', [TeamController::class, 'role'])->name('teams.role');
+    Route::get('/team-invitations', [TeamController::class, 'invitations'])->name('team-invitations.index');
+    Route::patch('/team-invitations/{member}', [TeamController::class, 'respond'])->name('team-invitations.respond');
+
+    Route::get('/project-risk', [RiskController::class, 'index'])->name('risk.index');
+    Route::get('/projects/{project}/risk', [RiskController::class, 'show'])->name('projects.risk.show');
+    Route::post('/projects/{project}/risk/blockers', [RiskController::class, 'report'])->name('projects.risk.report');
+    Route::patch('/projects/{project}/risk/blockers/{blocker}', [RiskController::class, 'resolve'])->name('projects.risk.resolve');
+    Route::post('/projects/{project}/risk/dependencies', [RiskController::class, 'dependency'])->name('projects.risk.dependency');
+
+    Route::get('/analytics', [AnalyticsController::class, 'index'])->name('analytics.index');
+    Route::get('/analytics/export', [AnalyticsController::class, 'export'])->name('analytics.export');
 
     Route::get('/verification', [VerificationController::class, 'index'])->name('verification.index');
     Route::get('/verification/create', [VerificationController::class, 'create'])->name('verification.create');
@@ -88,6 +107,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/projects/{project}', [ProjectController::class, 'show'])->name('projects.show');
     Route::get('/projects/{project}/edit', [ProjectController::class, 'edit'])->name('projects.edit');
     Route::patch('/projects/{project}', [ProjectController::class, 'update'])->name('projects.update');
+    Route::patch('/projects/{project}/complete', [ProjectController::class, 'complete'])->name('projects.complete');
     Route::patch('/projects/{project}/close', [ProjectController::class, 'close'])->name('projects.close');
     Route::get('/projects/{project}/matches', [MatchingController::class, 'index'])->name('projects.matches.index');
 

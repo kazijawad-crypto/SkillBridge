@@ -7,8 +7,11 @@ use App\Http\Requests\StoreProjectRequest;
 use App\Http\Requests\UpdateProjectRequest;
 use App\Models\Project;
 use App\Models\Skill;
+use App\Services\ReviewService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class ProjectController extends Controller
@@ -30,8 +33,8 @@ class ProjectController extends Controller
     {
         $this->authorize('create', Project::class);
 
-        $skills           = Skill::orderBy('name')->get();
-        $categories       = config('skillbridge.categories');
+        $skills = Skill::orderBy('name')->get();
+        $categories = config('skillbridge.categories');
         $experienceLevels = config('skillbridge.experience_levels');
         $workArrangements = config('skillbridge.work_arrangements');
 
@@ -54,7 +57,7 @@ class ProjectController extends Controller
         }
 
         return redirect()->route('projects.show', $project)
-                         ->with('success', 'Project posted successfully.');
+            ->with('success', 'Project posted successfully.');
     }
 
     public function show(Project $project): View
@@ -70,11 +73,11 @@ class ProjectController extends Controller
     {
         $this->authorize('update', $project);
 
-        $skills           = Skill::orderBy('name')->get();
-        $categories       = config('skillbridge.categories');
+        $skills = Skill::orderBy('name')->get();
+        $categories = config('skillbridge.categories');
         $experienceLevels = config('skillbridge.experience_levels');
         $workArrangements = config('skillbridge.work_arrangements');
-        $selectedSkills   = $project->skills->keyBy('id');
+        $selectedSkills = $project->skills->keyBy('id');
 
         return view('projects.edit', compact(
             'project', 'skills', 'categories',
@@ -96,7 +99,7 @@ class ProjectController extends Controller
         }
 
         return redirect()->route('projects.show', $project)
-                         ->with('success', 'Project updated.');
+            ->with('success', 'Project updated.');
     }
 
     /**
@@ -110,14 +113,33 @@ class ProjectController extends Controller
         $project->update(['status' => 'closed']);
 
         return redirect()->route('projects.show', $project)
-                         ->with('success', 'Project closed.');
+            ->with('success', 'Project closed.');
     }
 
-    // ── Helpers ───────────────────────────────────────────────────────────────
+
+    public function complete(Project $project, ReviewService $reviews): RedirectResponse
+    {
+        $this->authorize('update', $project);
+        DB::transaction(function () use ($project, $reviews) {
+            $project = Project::lockForUpdate()->findOrFail($project->id);
+            abort_unless($project->isActiveForCoordination(), 409);
+            if (! $project->canMarkComplete()) {
+                throw ValidationException::withMessages([
+                    'completion' => 'Assign a freelancer or confirm a team and finish all project milestones first.',
+                ]);
+            }
+            $project->update(['status' => 'completed']);
+            $reviews->ensureProjectCompletion($project, auth()->user(), markCompleted: true);
+        });
+
+        return redirect()->route('projects.show', $project)->with('success', 'Project marked complete.');
+    }
+
+    // Project form helpers.
 
     private function syncSkills(Project $project, Request $request): void
     {
-        $skillIds       = $request->input('skills', []);
+        $skillIds = $request->input('skills', []);
         $minProficiency = $request->input('min_proficiency', []);
 
         $pivot = [];

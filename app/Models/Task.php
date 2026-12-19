@@ -3,10 +3,12 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 class Task extends Model
 {
-    public const STATUSES   = ['todo', 'in_progress', 'done'];
+    public const STATUSES = ['todo', 'in_progress', 'done'];
+
     public const PRIORITIES = ['low', 'medium', 'high'];
 
     protected $fillable = [
@@ -15,13 +17,18 @@ class Task extends Model
     ];
 
     protected $casts = [
-        'due_date'   => 'date',
+        'due_date' => 'date',
         'is_overdue' => 'boolean',
     ];
 
     public function milestone()
     {
         return $this->belongsTo(Milestone::class);
+    }
+
+    public function dependencies(): BelongsToMany
+    {
+        return $this->belongsToMany(self::class, 'task_dependencies', 'task_id', 'depends_on_id');
     }
 
     public function assignee()

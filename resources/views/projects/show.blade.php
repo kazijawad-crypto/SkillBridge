@@ -12,6 +12,12 @@
                     @endcan
                     <a href="{{ route('projects.edit', $project) }}"
                        class="px-4 py-2 bg-indigo-600 text-white text-sm rounded-md hover:bg-indigo-700">Edit</a>
+                    @if($project->canMarkComplete())
+                        <form method="POST" action="{{ route('projects.complete', $project) }}" onsubmit="return confirm('Mark this project complete?')">
+                            @csrf @method('PATCH')
+                            <x-primary-button>Mark complete</x-primary-button>
+                        </form>
+                    @endif
                     @if($project->status === 'open')
                         <form method="POST" action="{{ route('projects.close', $project) }}">
                             @csrf @method('PATCH')
@@ -31,6 +37,18 @@
             @if(session('success'))
                 <div class="p-3 bg-green-100 text-green-800 rounded">{{ session('success') }}</div>
             @endif
+
+            @php($isTeamMember = $project->hasTeamRole(auth()->user()))
+            @if($isTeamMember || auth()->id() === $project->client_id || auth()->id() === $project->freelancer_id)
+                <div class="flex flex-wrap gap-4">
+                    @if($isTeamMember || auth()->id() === $project->client_id)
+                        <a href="{{ route('teams.show', $project) }}" class="font-medium text-indigo-700 underline">Project team</a>
+                    @endif
+                    <a href="{{ route('projects.risk.show', $project) }}" class="font-medium text-indigo-700 underline">Project risk and blockers</a>
+                </div>
+            @endif
+
+            <x-input-error :messages="$errors->get('completion')" />
 
             {{-- Status badge --}}
             <div>

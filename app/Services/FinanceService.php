@@ -127,6 +127,8 @@ class FinanceService
                 'issued_at' => $lockedInvoice->issued_at ?? now(),
             ]);
 
+            $lockedInvoice->paymentEntries()->create(['amount' => $paymentAmount, 'recorded_at' => now()]);
+
             $account = $lockedInvoice->account ?? $this->getOrCreateAccount($lockedInvoice->project);
             $this->recalculateAccount($account);
 
@@ -229,7 +231,7 @@ class FinanceService
     private function generateUniqueInvoiceNumber(): string
     {
         do {
-            $number = 'INV-' . now()->format('Ymd') . '-' . strtoupper(bin2hex(random_bytes(3)));
+            $number = 'INV-'.now()->format('Ymd').'-'.strtoupper(bin2hex(random_bytes(3)));
         } while (Invoice::where('invoice_number', $number)->exists());
 
         return $number;

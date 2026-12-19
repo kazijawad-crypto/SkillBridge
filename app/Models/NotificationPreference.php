@@ -13,10 +13,12 @@ class NotificationPreference extends Model
         'review_requests' => 'Review requests',
         'deadlines' => 'Upcoming deadlines',
         'verification' => 'Verification decisions',
+        'team_invitations' => 'Team invitations',
+        'project_risk' => 'Project risk alerts',
         'saved_searches' => 'Saved search alerts',
     ];
 
-    protected $fillable = ['messages', 'proposals', 'task_assignments', 'review_requests', 'deadlines', 'verification', 'saved_searches'];
+    protected $fillable = ['messages', 'proposals', 'task_assignments', 'review_requests', 'deadlines', 'verification', 'saved_searches', 'team_invitations', 'project_risk'];
 
     protected function casts(): array
     {

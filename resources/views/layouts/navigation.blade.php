@@ -73,6 +73,13 @@
                         <x-dropdown-link :href="route('profile.reputation')">
                             {{ __('Reputation') }}
                         </x-dropdown-link>
+                        @if(auth()->user()->isClient() || auth()->user()->isFreelancer())
+                            <x-dropdown-link :href="route('analytics.index')">Analytics</x-dropdown-link>
+                            <x-dropdown-link :href="route('risk.index')">Project risk dashboard</x-dropdown-link>
+                        @endif
+                        @if(auth()->user()->isFreelancer())
+                            <x-dropdown-link :href="route('team-invitations.index')">Team invitations</x-dropdown-link>
+                        @endif
                         <x-dropdown-link :href="route('messages.index')">Messages</x-dropdown-link>
                         @if(auth()->user()->isFreelancer())
                             <x-dropdown-link :href="route('verification.index')">Verification</x-dropdown-link>
@@ -124,6 +131,13 @@
             <x-responsive-nav-link :href="route('profile.reputation')" :active="request()->routeIs('profile.reputation')">
                 {{ __('Reputation') }}
             </x-responsive-nav-link>
+            @if(auth()->user()->isClient() || auth()->user()->isFreelancer())
+                <x-responsive-nav-link :href="route('analytics.index')">Analytics</x-responsive-nav-link>
+                <x-responsive-nav-link :href="route('risk.index')">Project risk dashboard</x-responsive-nav-link>
+            @endif
+            @if(auth()->user()->isFreelancer())
+                <x-responsive-nav-link :href="route('team-invitations.index')">Team invitations</x-responsive-nav-link>
+            @endif
             <x-responsive-nav-link :href="route('messages.index')" :active="request()->routeIs('messages.*')">Messages</x-responsive-nav-link>
             @if(auth()->user()->isFreelancer())
                 <x-responsive-nav-link :href="route('verification.index')" :active="request()->routeIs('verification.*')">Verification</x-responsive-nav-link>

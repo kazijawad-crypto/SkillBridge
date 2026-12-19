@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Project extends Model
 {
@@ -20,7 +21,7 @@ class Project extends Model
     {
         return [
             'deadline' => 'date',
-            'budget'   => 'decimal:2',
+            'budget' => 'decimal:2',
         ];
     }
 
@@ -49,11 +50,60 @@ class Project extends Model
         return $this->hasMany(EscrowLedger::class);
     }
 
+    public function team(): HasOne
+    {
+        return $this->hasOne(Team::class);
+    }
+
+    public function risk(): HasOne
+    {
+        return $this->hasOne(ProjectRisk::class);
+    }
+
+    public function completion(): HasOne
+    {
+        return $this->hasOne(ProjectCompletion::class);
+    }
+
+    public function account(): HasOne
+    {
+        return $this->hasOne(ProjectAccount::class);
+    }
+
+    public function reviews(): HasMany
+    {
+        return $this->hasMany(Review::class);
+    }
+
+    public function blockers(): HasMany
+    {
+        return $this->hasMany(Blocker::class);
+    }
+
+    public function hasTeamRole(User $user, ?string $role = null): bool
+    {
+        return $this->team?->members()->where('user_id', $user->id)->where('status', 'accepted')
+            ->when($role, fn (Builder $members) => $members->where('role', $role))->exists() ?? false;
+    }
+
+    public function isActiveForCoordination(): bool
+    {
+        return in_array($this->status, ['open', 'in_progress'], true)
+            && $this->completion?->completion_status !== ProjectCompletion::STATUS_COMPLETED;
+    }
+
+    public function canMarkComplete(): bool
+    {
+        return $this->isActiveForCoordination()
+            && ($this->freelancer_id !== null || $this->team?->members()->where('status', 'accepted')->exists())
+            && ! $this->milestones()->where('status', '!=', 'completed')->exists();
+    }
+
     /** Skills required for this project (pivot: project_skills). */
     public function skills(): BelongsToMany
     {
         return $this->belongsToMany(Skill::class, 'project_skills')
-                    ->withPivot('min_proficiency');
+            ->withPivot('min_proficiency');
     }
 
     // ── Scopes ────────────────────────────────────────────────────────────────
@@ -64,7 +114,6 @@ class Project extends Model
         return $query->where('status', 'open');
     }
 
-    
     public function discussions()
     {
         return $this->hasMany(Discussion::class);
@@ -74,5 +123,4 @@ class Project extends Model
     {
         return $this->hasMany(ProjectFile::class);
     }
-
 }
