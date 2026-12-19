@@ -17,12 +17,19 @@ class MessageController extends Controller
 {
     public function index(Request $request): View
     {
-        $search = $request->validate(['q' => ['nullable', 'string', 'max:200']])['q'] ?? '';
+        $search = $this->searchTerm($request);
         $conversations = Conversation::forUser($request->user())
-            ->with(['project', 'firstUser', 'secondUser'])
-            ->when($search !== '', fn ($query) => $query->whereHas('messages', fn ($messages) => $messages
-                ->where('user_id', $request->user()->id)->where('body', 'like', '%'.$search.'%')))
-            ->orderByDesc('updated_at')->orderByDesc('id')->paginate(15)->withQueryString();
+            ->with(['project', 'firstUser', 'secondUser']);
+
+        if ($search !== '') {
+            $conversations->whereHas('messages', function ($messages) use ($request, $search) {
+                $messages->where('user_id', $request->user()->id)
+                    ->where('body', 'like', '%'.$search.'%');
+            });
+        }
+
+        $conversations = $conversations->orderByDesc('updated_at')->orderByDesc('id')
+            ->paginate(15)->withQueryString();
 
         return view('messages.index', compact('conversations', 'search'));
     }
@@ -55,10 +62,15 @@ class MessageController extends Controller
     public function show(Request $request, Conversation $conversation): View
     {
         $this->authorize('view', $conversation);
-        $search = $request->validate(['q' => ['nullable', 'string', 'max:200']])['q'] ?? '';
-        $messages = $conversation->messages()->with('user')
-            ->when($search !== '', fn ($query) => $query->where('user_id', $request->user()->id)->where('body', 'like', '%'.$search.'%'))
-            ->orderByDesc('id')->paginate(30)->withPath(route('messages.show', $conversation))->withQueryString();
+        $search = $this->searchTerm($request);
+        $messages = $conversation->messages()->with('user');
+        if ($search !== '') {
+            $messages->where('user_id', $request->user()->id)
+                ->where('body', 'like', '%'.$search.'%');
+        }
+
+        $messages = $messages->orderByDesc('id')->paginate(30)
+            ->withPath(route('messages.show', $conversation))->withQueryString();
 
         return view($request->routeIs('messages.poll') ? 'messages._thread' : 'messages.show', compact('conversation', 'messages', 'search'));
     }
@@ -89,5 +101,10 @@ class MessageController extends Controller
         $message->delete();
 
         return redirect()->route('messages.show', $conversation)->with('success', 'Message deleted.');
+    }
+
+    private function searchTerm(Request $request): string
+    {
+        return $request->validate(['q' => ['nullable', 'string', 'max:200']])['q'] ?? '';
     }
 }

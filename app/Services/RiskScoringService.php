@@ -28,13 +28,17 @@ class RiskScoringService
         $nearDeadline = $project->deadline?->lte($today->copy()->addDays(7));
         $milestonePressure = $nearDeadline && $progress !== null ? (100 - $progress) / 100 : 0;
 
-        $score = (int) round(min(100,
-            35 * $overdue / max(1, $tasks->count())
-            + 20 * $waiting / max(1, $tasks->count())
-            + 20 * max($milestonePressure, $lateMilestones / max(1, $milestones->count()))
-            + min(25, 10 * $openBlockers)
-            + ($project->deadline?->lt($today) ? 30 : 0)
-        ));
+        $taskCount = max(1, $tasks->count());
+        $lateShare = $lateMilestones / max(1, $milestones->count());
+
+        $points = 35 * $overdue / $taskCount;
+        $points += 20 * $waiting / $taskCount;
+        $points += 20 * max($milestonePressure, $lateShare);
+        $points += min(25, 10 * $openBlockers);
+        if ($project->deadline?->lt($today)) {
+            $points += 30;
+        }
+        $score = (int) round(min(100, $points));
 
         return compact('score', 'overdue', 'waiting', 'lateMilestones', 'progress', 'openBlockers');
     }

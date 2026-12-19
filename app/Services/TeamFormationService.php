@@ -54,31 +54,58 @@ class TeamFormationService
             ->whereHas('freelancerProfile', fn (Builder $query) => $query->whereIn('availability', array_keys(self::AVAILABILITY)))
             ->with(['userSkills.skill', 'freelancerProfile'])->get();
 
-        $score = function (Collection $team) use ($project, $tasks): float {
-            $coverage = $project->skills->isEmpty() ? 1 : $project->skills->avg(fn ($skill) => $team->max(
-                fn (User $user) => min(1, ($user->userSkills->firstWhere('skill_id', $skill->id)?->proficiency ?? 0) / max(1, $skill->pivot->min_proficiency))
-            ));
-            $availability = $team->avg(fn (User $user) => self::AVAILABILITY[$user->freelancerProfile->availability]);
-            $capacity = $team->avg(fn (User $user) => 1 / (1 + $tasks->get($user->id, 0)));
-
-            return round(70 * $coverage + 20 * $availability + 10 * $capacity, 1);
-        };
-
+        $score = fn (Collection $team) => $this->teamScore($team, $project->skills, $tasks);
         $candidates = $candidates->sortByDesc(fn (User $candidate) => $score(collect([$candidate])))->take(40);
 
-        return $candidates->map(function (User $seed) use ($candidates, $score) {
+        $recommendations = [];
+        foreach ($candidates as $seed) {
             $team = collect([$seed]);
             while ($team->count() < min(3, $candidates->count())) {
-                $next = $candidates->whereNotIn('id', $team->pluck('id'))
-                    ->sortByDesc(fn (User $candidate) => $score($team->concat([$candidate])))->first();
+                $remaining = $candidates->whereNotIn('id', $team->pluck('id'));
+                $next = $remaining->sortByDesc(fn (User $candidate) => $score($team->concat([$candidate])))->first();
                 $expanded = $team->concat([$next]);
-                if ($team->count() >= 2 && $score($expanded) <= $score($team)) {
+
+                // Add a third person only if the team score improves.
+                if ($team->count() === 2 && $score($expanded) <= $score($team)) {
                     break;
                 }
                 $team = $expanded;
             }
 
-            return ['members' => $team, 'score' => $score($team), 'key' => $team->pluck('id')->sort()->implode(',')];
-        })->unique('key')->sortByDesc('score')->take(5)->values();
+            $key = $team->pluck('id')->sort()->implode(',');
+            $recommendations[$key] ??= ['members' => $team, 'score' => $score($team), 'key' => $key];
+        }
+
+        return collect($recommendations)->sortByDesc('score')->take(5)->values();
+    }
+
+    private function teamScore(Collection $team, Collection $skills, Collection $tasks): float
+    {
+        $coverage = $this->skillCoverage($team, $skills);
+        $availability = $team->avg(fn (User $user) => self::AVAILABILITY[$user->freelancerProfile->availability]);
+        $capacity = $team->avg(fn (User $user) => 1 / (1 + $tasks->get($user->id, 0)));
+
+        return round(70 * $coverage + 20 * $availability + 10 * $capacity, 1);
+    }
+
+    private function skillCoverage(Collection $team, Collection $skills): float
+    {
+        if ($skills->isEmpty()) {
+            return 1;
+        }
+
+        $coverage = 0;
+        foreach ($skills as $skill) {
+            $required = max(1, $skill->pivot->min_proficiency);
+            $best = 0;
+            foreach ($team as $member) {
+                $match = $member->userSkills->firstWhere('skill_id', $skill->id);
+                $best = max($best, $match?->proficiency ?? 0);
+            }
+            // Extra proficiency in one skill cannot compensate for a missing skill.
+            $coverage += min(1, $best / $required);
+        }
+
+        return $coverage / $skills->count();
     }
 }

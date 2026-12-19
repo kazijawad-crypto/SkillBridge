@@ -10,6 +10,7 @@ use App\Services\RiskScoringService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -94,17 +95,8 @@ class RiskController extends Controller
                 return;
             }
 
-            $pending = [$dependency->id];
-            $visited = [];
-            while ($pending !== []) {
-                $id = array_pop($pending);
-                if ($id === $task->id) {
-                    throw ValidationException::withMessages(['depends_on_id' => 'This dependency would create a cycle.']);
-                }
-                if (! isset($visited[$id])) {
-                    $visited[$id] = true;
-                    array_push($pending, ...($tasks->get($id)?->dependencies->modelKeys() ?? []));
-                }
+            if ($this->wouldCreateCycle($tasks, $task, $dependency)) {
+                throw ValidationException::withMessages(['depends_on_id' => 'This dependency would create a cycle.']);
             }
             $task->dependencies()->syncWithoutDetaching([$dependency->id]);
         });
@@ -122,5 +114,27 @@ class RiskController extends Controller
     {
         abort_unless($project->client_id === $request->user()->id || $project->hasTeamRole($request->user(), 'lead'), 403);
         abort_unless($project->isActiveForCoordination(), 409);
+    }
+
+    private function wouldCreateCycle(Collection $tasks, Task $task, Task $dependency): bool
+    {
+        // Follow prerequisites from the proposed dependency back toward the task.
+        $pending = [$dependency->id];
+        $visited = [];
+        while ($pending !== []) {
+            $id = array_pop($pending);
+            if ($id === $task->id) {
+                return true;
+            }
+            if (isset($visited[$id]) || ! $tasks->has($id)) {
+                continue;
+            }
+            $visited[$id] = true;
+            foreach ($tasks->get($id)->dependencies as $prerequisite) {
+                $pending[] = $prerequisite->id;
+            }
+        }
+
+        return false;
     }
 }

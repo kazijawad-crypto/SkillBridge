@@ -34,43 +34,14 @@ class VerificationService
                 }
                 $portfolioIds = $data['portfolio_item_ids'] ?? [];
                 $hasOldEvidence = $request?->evidence()->exists() ?? false;
-                if ((! $hasOldEvidence && $data['kind'] === 'identity' && count($documents) === 0)
-                    || (! $hasOldEvidence && count($documents) + count($portfolioIds) === 0)) {
+                $hasNewEvidence = count($documents) > 0 || ($data['kind'] !== 'identity' && count($portfolioIds) > 0);
+                if (! $hasOldEvidence && ! $hasNewEvidence) {
                     throw ValidationException::withMessages(['documents' => 'Provide supporting evidence. Identity requests require an ID document.']);
                 }
                 $request ??= $user->verificationRequests()->make(['kind' => $data['kind']]);
                 $request->fill(['status' => 'pending', 'notes' => $data['notes'], 'submission' => ($request->submission ?? 0) + 1, 'submitted_at' => now()])->save();
-                foreach ($documents as $document) {
-                    $path = $document->store('verification/'.$user->id, 'verification');
-                    if ($path === false) {
-                        throw new \RuntimeException('The evidence could not be stored. Please try again.');
-                    }
-                    $storedPaths[] = $path;
-                    $request->evidence()->create([
-                        'submission' => $request->submission, 'kind' => 'document',
-                        'label' => Str::limit(basename(str_replace('\\', '/', $document->getClientOriginalName())), 200, ''), 'file_path' => $path,
-                    ]);
-                }
-                foreach ($portfolioIds as $portfolioId) {
-                    $item = PortfolioItem::whereHas('freelancerProfile', fn ($query) => $query->where('user_id', $user->id))->lockForUpdate()->find($portfolioId);
-                    if (! $item) {
-                        throw ValidationException::withMessages(['portfolio_item_ids' => 'Choose only portfolio items you own.']);
-                    }
-                    $path = null;
-                    if ($item->file_path) {
-                        $path = 'verification/'.$user->id.'/'.Str::uuid().'.'.pathinfo($item->file_path, PATHINFO_EXTENSION);
-                        $contents = Storage::disk('public')->get($item->file_path);
-                        if ($contents === null || ! Storage::disk('verification')->put($path, $contents)) {
-                            throw ValidationException::withMessages(['portfolio_item_ids' => 'A portfolio attachment is unavailable. Replace it before submitting.']);
-                        }
-                        $storedPaths[] = $path;
-                    }
-                    $request->evidence()->create([
-                        'submission' => $request->submission, 'kind' => 'portfolio', 'label' => $item->title,
-                        'portfolio_item_id' => $item->id, 'file_path' => $path,
-                        'snapshot' => $item->only(['title', 'type', 'description', 'url']),
-                    ]);
-                }
+                $this->storeDocuments($request, $documents, $storedPaths);
+                $this->snapshotPortfolio($user, $request, $portfolioIds, $storedPaths);
 
                 return $request;
             });
@@ -107,5 +78,44 @@ class VerificationService
         $request = $user->verificationRequests()->where('kind', 'identity')
             ->whereIn('status', ['pending', 'approved'])->lockForUpdate()->first();
         $request?->update(['status' => 'reverification_required']);
+    }
+
+    private function storeDocuments(VerificationRequest $request, array $documents, array &$storedPaths): void
+    {
+        foreach ($documents as $document) {
+            $path = $document->store('verification/'.$request->user_id, 'verification');
+            if ($path === false) {
+                throw new \RuntimeException('The evidence could not be stored. Please try again.');
+            }
+            $storedPaths[] = $path;
+            $request->evidence()->create([
+                'submission' => $request->submission, 'kind' => 'document',
+                'label' => Str::limit(basename(str_replace('\\', '/', $document->getClientOriginalName())), 200, ''), 'file_path' => $path,
+            ]);
+        }
+    }
+
+    private function snapshotPortfolio(User $user, VerificationRequest $request, array $portfolioIds, array &$storedPaths): void
+    {
+        foreach ($portfolioIds as $portfolioId) {
+            $item = PortfolioItem::whereHas('freelancerProfile', fn ($query) => $query->where('user_id', $user->id))->lockForUpdate()->find($portfolioId);
+            if (! $item) {
+                throw ValidationException::withMessages(['portfolio_item_ids' => 'Choose only portfolio items you own.']);
+            }
+            $path = null;
+            if ($item->file_path) {
+                $path = 'verification/'.$user->id.'/'.Str::uuid().'.'.pathinfo($item->file_path, PATHINFO_EXTENSION);
+                $contents = Storage::disk('public')->get($item->file_path);
+                if ($contents === null || ! Storage::disk('verification')->put($path, $contents)) {
+                    throw ValidationException::withMessages(['portfolio_item_ids' => 'A portfolio attachment is unavailable. Replace it before submitting.']);
+                }
+                $storedPaths[] = $path;
+            }
+            $request->evidence()->create([
+                'submission' => $request->submission, 'kind' => 'portfolio', 'label' => $item->title,
+                'portfolio_item_id' => $item->id, 'file_path' => $path,
+                'snapshot' => $item->only(['title', 'type', 'description', 'url']),
+            ]);
+        }
     }
 }
