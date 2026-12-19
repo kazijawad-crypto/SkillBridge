@@ -231,7 +231,7 @@ class FinanceService
     private function generateUniqueInvoiceNumber(): string
     {
         do {
-            $number = 'INV-'.now()->format('Ymd').'-'.strtoupper(bin2hex(random_bytes(3)));
+            $number = 'INV-' . now()->format('Ymd') . '-' . strtoupper(bin2hex(random_bytes(3)));
         } while (Invoice::where('invoice_number', $number)->exists());
 
         return $number;

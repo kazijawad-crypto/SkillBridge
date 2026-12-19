@@ -5,7 +5,6 @@ namespace Tests\Feature;
 use App\Models\FreelancerProfile;
 use App\Models\User;
 use App\Models\VerificationRequest;
-use Database\Seeders\DemoVerificationSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -249,12 +248,16 @@ class VerificationTest extends TestCase
         $this->assertDatabaseMissing('verification_requests', ['id' => $request->id]);
     }
 
-    public function test_demo_seeding_is_repeatable_and_preserves_reviewed_requests(): void
+    public function test_duplicate_submission_preserves_approved_identity_and_evidence(): void
     {
-        $this->seed(DemoVerificationSeeder::class);
-        $request = VerificationRequest::sole();
+        $request = $this->submitIdentity();
         $this->review($request, 'approved');
-        $this->seed(DemoVerificationSeeder::class);
+
+        $this->actingAs($this->freelancer)->post(route('verification.store'), [
+            'kind' => 'identity', 'submission' => 1, 'notes' => 'Please replace my identity document.',
+            'documents' => [UploadedFile::fake()->create('replacement.pdf', 5, 'application/pdf')],
+        ])->assertSessionHasErrors('kind');
+
         $this->assertDatabaseCount('verification_requests', 1);
         $this->assertSame('approved', $request->fresh()->status);
         $this->assertSame(1, $request->evidence()->count());

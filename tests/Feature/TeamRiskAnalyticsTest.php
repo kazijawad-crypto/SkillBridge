@@ -14,7 +14,7 @@ use App\Services\TaskService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-class JawadSprintsTest extends TestCase
+class TeamRiskAnalyticsTest extends TestCase
 {
     use RefreshDatabase;
 

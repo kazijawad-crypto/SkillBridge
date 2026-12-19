@@ -12,13 +12,9 @@ class Invoice extends Model
     use HasFactory;
 
     public const STATUS_DRAFT = 'draft';
-
     public const STATUS_ISSUED = 'issued';
-
     public const STATUS_PARTIALLY_PAID = 'partially_paid';
-
     public const STATUS_PAID = 'paid';
-
     public const STATUS_VOID = 'void';
 
     protected $fillable = [
