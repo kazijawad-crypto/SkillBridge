@@ -1,19 +1,13 @@
 <?php
 
 /*
-|--------------------------------------------------------------------------
-| SkillBridge Shared Configuration
-|--------------------------------------------------------------------------
-|
-| This file is the single source of truth for enum-like values used across
-| forms, validation rules, filters, and seeders. Import with config('skillbridge.*').
-|
+ SkillBridge Shared Configuration
 */
 
 return [
 
     /*
-    | Project categories
+    Project categories
     */
     'categories' => [
         'web_development'    => 'Web Development',
@@ -28,7 +22,7 @@ return [
     ],
 
     /*
-    | Experience levels required for a project
+    Experience levels required for a project
     */
     'experience_levels' => [
         'junior' => 'Junior',
@@ -37,7 +31,7 @@ return [
     ],
 
     /*
-    | Work arrangements
+    Work arrangements
     */
     'work_arrangements' => [
         'remote'  => 'Remote',
@@ -46,7 +40,7 @@ return [
     ],
 
     /*
-    | Freelancer availability options (used on freelancer profile)
+    Freelancer availability options (used on freelancer profile)
     */
     'availability_options' => [
         'full_time' => 'Full-time',
@@ -55,7 +49,7 @@ return [
     ],
 
     /*
-    | Skill proficiency levels (tinyint 1–5)
+    Skill proficiency levels 
     */
     'proficiency_levels' => [
         1 => 'Beginner',
@@ -66,7 +60,7 @@ return [
     ],
 
     /*
-    | Portfolio item types
+    Portfolio item types
     */
     'portfolio_types' => [
         'project'     => 'Project Sample',
@@ -75,14 +69,14 @@ return [
     ],
 
     /*
-    | User roles (admin excluded from registration form by design)
+    User roles (admin excluded)
     */
     'roles' => ['client', 'freelancer', 'admin'],
 
     'registration_roles' => ['client', 'freelancer'],
 
     /*
-    | Weighted scoring factors for F1 (Skill-based freelancer matching). Sum = 100.
+    Weighted scoring factors for F1 (Skill-based freelancer matching). Sum = 100
     */
     'matching_weights' => [
         'skills'       => 40,
@@ -94,7 +88,7 @@ return [
     ],
 
     /*
-    | Weighted scoring factors for F2 (Project recommendation engine). Sum = 100.
+    Weighted scoring factors for F2 (Project recommendation engine). Sum = 100
     */
     'recommendation_weights' => [
         'skills'       => 45,

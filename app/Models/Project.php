@@ -16,12 +16,12 @@ class Project extends Model
         'category', 'experience_level', 'work_arrangement',
     ];
 
-    /** Treat deadline as a date object, so views can call ->format(). */
+    /** Treat deadline as a date object, so views can call ->format() */
     protected function casts(): array
     {
         return [
             'deadline' => 'date',
-            'budget' => 'decimal:2',
+            'budget'   => 'decimal:2',
         ];
     }
 
@@ -103,17 +103,17 @@ class Project extends Model
     public function skills(): BelongsToMany
     {
         return $this->belongsToMany(Skill::class, 'project_skills')
-            ->withPivot('min_proficiency');
+                    ->withPivot('min_proficiency');
     }
 
-    // ── Scopes ────────────────────────────────────────────────────────────────
-
-    /** Only projects with status = 'open'. */
+    // Scopes
+    /** Only projects with status = 'open' */
     public function scopeOpen(Builder $query): Builder
     {
         return $query->where('status', 'open');
     }
 
+    
     public function discussions()
     {
         return $this->hasMany(Discussion::class);
@@ -123,4 +123,5 @@ class Project extends Model
     {
         return $this->hasMany(ProjectFile::class);
     }
+
 }

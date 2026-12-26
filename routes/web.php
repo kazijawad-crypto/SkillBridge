@@ -27,15 +27,6 @@ use App\Http\Controllers\InvoiceController;
 use App\Http\Controllers\DisputeController;
 use Illuminate\Support\Facades\Route;
 
-/*
-|--------------------------------------------------------------------------
-| Web Routes
-|--------------------------------------------------------------------------
-|
-| SkillBridge web routes. The root path serves the landing page via LandingController.
-|
-*/
-
 Route::get('/', [LandingController::class, 'index'])->name('home');
 
 Route::get('/dashboard', function () {
@@ -85,23 +76,16 @@ Route::middleware('auth')->group(function () {
     Route::patch('/notifications/read-all', [NotificationController::class, 'readAll'])->name('notifications.read-all');
     Route::patch('/notifications/{notification}/read', [NotificationController::class, 'read'])->name('notifications.read');
 
-    // ── Breeze profile ────────────────────────────────────────────────────────
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 
-    // Reputation Controller YeezyBoy
     Route::get('/profile/reputation/{user?}', [ReputationController::class, 'show'])->name('profile.reputation');
     Route::post('/profile/reputation/{user?}/recalculate', [ReputationController::class, 'recalculate'])->name('profile.reputation.recalculate');
     Route::get('/admin/metrics', [ReputationController::class, 'adminMetrics'])->name('admin.metrics');
 
-
-    // ── Project discovery (all authenticated users) ───────────────────────────
-    // Registered BEFORE the client resource so /projects resolves here, not to index()
     Route::get('/projects', [ProjectDiscoveryController::class, 'index'])->name('projects.index');
 
-    // ── Client project management ─────────────────────────────────────────────
-    // /projects/create must be before /projects/{project} to avoid clash
     Route::get('/projects/create', [ProjectController::class, 'create'])->name('projects.create');
     Route::post('/projects', [ProjectController::class, 'store'])->name('projects.store');
     Route::get('/projects/{project}', [ProjectController::class, 'show'])->name('projects.show');
@@ -111,13 +95,10 @@ Route::middleware('auth')->group(function () {
     Route::patch('/projects/{project}/close', [ProjectController::class, 'close'])->name('projects.close');
     Route::get('/projects/{project}/matches', [MatchingController::class, 'index'])->name('projects.matches.index');
 
-    // Client's own project list (separate from discovery)
     Route::get('/my-projects', [ProjectController::class, 'index'])->name('my-projects.index');
 
-    // ── Milestones (Walid's module — untouched) ───────────────────────────────
     Route::resource('projects.milestones', MilestoneController::class)->except('show');
 
-    // ── Escrow & milestone payments (R11 / F11) ─────────────────────────────
     Route::get('/projects/{project}/escrow', [EscrowController::class, 'show'])
         ->name('projects.escrow.show');
     Route::post('/projects/{project}/escrow/assign-freelancer', [EscrowController::class, 'assignFreelancer'])
@@ -129,30 +110,30 @@ Route::middleware('auth')->group(function () {
     Route::post('/projects/{project}/milestones/{milestone}/escrow/refund', [EscrowController::class, 'refund'])
         ->name('projects.milestones.escrow.refund');
 
-    // ── Freelancer profile & skills ───────────────────────────────────────────
+    // Freelancer profile & skills 
     Route::get('/freelancer/profile', [FreelancerProfileController::class, 'edit'])->name('freelancer.profile.edit');
     Route::patch('/freelancer/profile', [FreelancerProfileController::class, 'update'])->name('freelancer.profile.update');
     Route::post('/freelancer/skills', [FreelancerProfileController::class, 'addSkill'])->name('freelancer.skills.add');
     Route::delete('/freelancer/skills/{userSkill}', [FreelancerProfileController::class, 'removeSkill'])->name('freelancer.skills.remove');
 
-    // ── Portfolio (freelancer) ────────────────────────────────────────────────
+    // Portfolio 
     Route::resource('portfolio', PortfolioController::class)->except('show');
 
-    // ── Skill endorsements ────────────────────────────────────────────────────
+    // Skill endorsements
     Route::post('/endorsements', [SkillEndorsementController::class, 'store'])->name('endorsements.store');
     Route::delete('/endorsements/{skillEndorsement}', [SkillEndorsementController::class, 'destroy'])->name('endorsements.destroy');
 
-    // ── Public freelancer profiles ────────────────────────────────────────────
+    // Public freelancer profiles
     Route::get('/freelancers/{user}', [FreelancerPublicProfileController::class, 'show'])->name('freelancers.show');
 
-    // ── Saved searches (freelancer) ───────────────────────────────────────────
+    // Saved searches (freelancer)
     Route::resource('saved-searches', SavedSearchController::class)
         ->only(['index', 'store', 'update', 'destroy'])
         ->parameters(['saved-searches' => 'savedSearch']);
     Route::patch('/saved-searches/{savedSearch}/toggle', [SavedSearchController::class, 'toggle'])
         ->name('saved-searches.toggle');
 
-    // ── Project recommendations (freelancer) ──────────────────────────────────
+    // Project recommendations (freelancer)
     Route::get('/recommendations', [RecommendationController::class, 'index'])
         ->name('recommendations.index');
 

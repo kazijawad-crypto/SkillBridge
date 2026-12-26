@@ -33,7 +33,7 @@ class User extends Authenticatable
         ];
     }
 
-    // ── Role helpers ──────────────────────────────────────────────────────────
+    // Role helpers
 
     public function isClient(): bool
     {
@@ -50,8 +50,7 @@ class User extends Authenticatable
         return $this->role === 'admin';
     }
 
-    // ── Relationships ─────────────────────────────────────────────────────────
-
+    // Relationships
     public function freelancerProfile(): HasOne
     {
         return $this->hasOne(FreelancerProfile::class);

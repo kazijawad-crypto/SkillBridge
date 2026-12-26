@@ -17,7 +17,6 @@ use Illuminate\View\View;
 class ProjectController extends Controller
 {
     /**
-     * "My Projects": the logged-in client's own projects.
      * Only users who may post projects (clients) can see this page.
      */
     public function index(): View
@@ -33,8 +32,8 @@ class ProjectController extends Controller
     {
         $this->authorize('create', Project::class);
 
-        $skills = Skill::orderBy('name')->get();
-        $categories = config('skillbridge.categories');
+        $skills           = Skill::orderBy('name')->get();
+        $categories       = config('skillbridge.categories');
         $experienceLevels = config('skillbridge.experience_levels');
         $workArrangements = config('skillbridge.work_arrangements');
 
@@ -57,7 +56,7 @@ class ProjectController extends Controller
         }
 
         return redirect()->route('projects.show', $project)
-            ->with('success', 'Project posted successfully.');
+                         ->with('success', 'Project posted successfully.');
     }
 
     public function show(Project $project): View
@@ -73,11 +72,11 @@ class ProjectController extends Controller
     {
         $this->authorize('update', $project);
 
-        $skills = Skill::orderBy('name')->get();
-        $categories = config('skillbridge.categories');
+        $skills           = Skill::orderBy('name')->get();
+        $categories       = config('skillbridge.categories');
         $experienceLevels = config('skillbridge.experience_levels');
         $workArrangements = config('skillbridge.work_arrangements');
-        $selectedSkills = $project->skills->keyBy('id');
+        $selectedSkills   = $project->skills->keyBy('id');
 
         return view('projects.edit', compact(
             'project', 'skills', 'categories',
@@ -99,13 +98,10 @@ class ProjectController extends Controller
         }
 
         return redirect()->route('projects.show', $project)
-            ->with('success', 'Project updated.');
+                         ->with('success', 'Project updated.');
     }
 
-    /**
-     * Close the project (set status to 'closed').
-     * Uses a custom policy action 'close'.
-     */
+  
     public function close(Project $project): RedirectResponse
     {
         $this->authorize('close', $project);
@@ -113,9 +109,8 @@ class ProjectController extends Controller
         $project->update(['status' => 'closed']);
 
         return redirect()->route('projects.show', $project)
-            ->with('success', 'Project closed.');
+                         ->with('success', 'Project closed.');
     }
-
 
     public function complete(Project $project, ReviewService $reviews): RedirectResponse
     {
@@ -135,11 +130,11 @@ class ProjectController extends Controller
         return redirect()->route('projects.show', $project)->with('success', 'Project marked complete.');
     }
 
-    // Project form helpers.
+    // Helper
 
     private function syncSkills(Project $project, Request $request): void
     {
-        $skillIds = $request->input('skills', []);
+        $skillIds       = $request->input('skills', []);
         $minProficiency = $request->input('min_proficiency', []);
 
         $pivot = [];
